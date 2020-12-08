@@ -228,3 +228,126 @@ placId:@"placeId" thirdUserId:"userId" success:^(BXMMaterialModel *model)
 ```objectivec
 [BXMediaMaterialManager entranceClickEventTrackingWithPlaceId:@"资源位ID" thirdUserId:@"用户UserID" placeMateId:@""];
 ```
+
+## 4. 入口素材
+
+资源位入口，旨在帮助第三方接入平台快速获取入口素材,统计事件，通信使用 HTTP+JSON格式，采用GET/POST方式。
+
+请求接口：[https://saas.hixiaoman.com/placeEnter](https://saas.hixiaoman.com/placeEnter)
+
+请求方式：GET或者POST
+
+请求参数：
+
+|参数|类型|是否必须|说明|
+|:----|:----|:----|:----|
+|appKey|String|是|媒体的appKey|
+|placeId|String|是|媒体资源位入口id|
+|consumerId|String|否|媒体用户唯一标示|
+|requestType|Int|否|请求类型 H5:0 sdk:1 默认0|
+
+请求样例：
+
+```plain
+https://saas.hixiaoman.com/placeEnter?appKey=zkmt-hhhh_lrkrvf&placeId=1800&con sumerId=33432 
+```
+返回参数：
+|参数|类型|必填|说明|
+|:----|:----|:----|:----|
+|code|int|是|系统响应码，0为正常，其他为异常。详⻅系统响应码表|
+|desc|String|否|系统响应描述|
+|data|Object|是|数据|
+
+data参数结构：
+
+|参数|类型|必填|说明|
+|:----|:----|:----|:----|
+|materialPath|String|是|素材地址|
+|placeMateId|String|是|素材id|
+|showUrl|String|是|素材曝光上报地址(1.3.7后废弃)|
+|clickUrl|String|是|素材点击上报地址(1.3.7后废弃)|
+
+返回示例：
+
+```json
+{
+code: "0",
+desc: "成功",
+data: {
+    materialPath: "https://saas.hixiaoman.com/hello.png",
+    placeMateId："123"
+    }
+}
+```
+
+### 4.1 入口资源曝光点击上报（必须调用）
+
+为了更好的运营资源位，提高活动的点击率，我们希望搜集入口的曝光和点击数据，以便及时更换入口素材，提升活动收益。
+
+请求接口：[https://saas.hixiaoman.com/userLog/placeLog](https://saas.hixiaoman.com/userLog/placeLog)
+
+请求方式：POST
+
+请求参数：
+
+|参数|类型|是否必须|说明|
+|:----|:----|:----|:----|
+|appKey|String|是|媒体Appkey|
+|placeId|String|是|资源位ID|
+|placeMateId|String|否|素材ID。如果使用自己的入口素材，可以不填|
+|ipAddress|String|否|IP地址|
+|userAgent|String|是|webView的UA|
+|deviceId|String|是|设备唯一标识：<br>iOS：用IDFA<br>a安卓：IMEI或者AndroidID|
+|appConsumer|String|否|媒体用户唯一标识：通常为userID|
+|osType|String|是|用户操作系统 ios android h5|
+|logsType|Interger|是|上报类型 0请求 1曝光 2点击|
+
+返回参数：
+
+|参数|类型|是否必须|说明|
+|:----|:----|:----|:----|
+|code|String|是|0-请求成功|
+|desc|String|是|请求结果|
+|data|Bool|是|true成功<br>false失败|
+
+错误说明：
+
+|响应码|说明|原因及解决办法|
+|:----|:----|:----|
+|0|成功|    |
+|100005|appKey不合法|appKey不合法|
+|100019|素材为空|素材为空,联系运营配置|
+|100010|媒体已关闭|媒体已关闭|
+|100012|appKey为空|appKey不可为空|
+|100013|媒体还未审核通过|媒体还未审核通过|
+|100014|当前是媒体账号无法对接业务|请创建媒体对接业务|
+
+## F&Q
+
+1、为什么切换用户Id后，游戏次数没有重置？
+
+答：本活动不建议在一个手机上登录多个账号。如果想切换账号，请在退出当前账号的时候，安卓设备清理cookie和sp，iOS设备清理cookie。
+
+iOS清理cookie：
+
+```objectivec
+[[WKWebsiteDataStore defaultDataStore] fetchDataRecordsOfTypes:[NSSet setWithObjects:WKWebsiteDataTypeCookies, nil] completionHandler:^(NSArray<WKWebsiteDataRecord *> * _Nonnull records) {
+            [[WKWebsiteDataStore defaultDataStore] removeDataOfTypes:[NSSet setWithObjects:WKWebsiteDataTypeCookies, nil] forDataRecords:records completionHandler:^{
+                
+            }];
+        }];
+```
+安卓清理cookie和sp
+```java
+public static void clear(Context context) {
+    Intent intent = new Intent();
+    intent.setAction(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+    intent.setData(Uri.fromParts("package", context.getPackageName(), null));
+    context.startActivity(intent);
+}
+// 选择清除全部数据
+```
+2、入口素材曝光不容易单独埋点，怎么办？
+答：如果入口素材的曝光不容易单独埋点，可以在入口素材所在页面加载完成完成的时候调用一下入口素材的曝光接口。
+
+## 
